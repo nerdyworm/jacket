@@ -16,6 +16,7 @@ The language server checks on worker threads and stays responsive. Linux release
 - The bindings generator binds function-like macros and printf-style functions, and C integer types with named values as enums.
 - `Extensions/Raylib` binds raylib 6.2 on macOS, Linux and Windows ([raylib](docs/extensions/raylib.md)).
 - Citations in `jacket doc` and editor hovers link to the cited code line or video time.
+- `jaifmt` lines up the types of neighbouring struct fields with `align-struct-fields = true` ([rules](docs/tools/jaifmt-rules.md#align-struct-fields)).
 - Windows installs through Scoop: `scoop bucket add jacket https://github.com/matteopolak/scoop-bucket`, then `scoop install jacket/jacket`.
 
 ### Fixes

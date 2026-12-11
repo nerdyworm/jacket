@@ -457,6 +457,36 @@ save :: (path: string) -> bool {
 }
 ```
 
+### align-struct-fields
+
+In structs and unions, starts the types of neighbouring fields in one column. Off by default.
+
+A blank line ends a run of aligned fields, and so does anything but a one-line `name: Type` field: a `name := value` field, a constant, a nested struct or a field that spans lines. Comments do not end a run, and trailing comments are not aligned.
+
+```jai before
+Level :: struct {
+    map: tiled.Map;
+
+    // The world position of the map's top left corner.
+    origin: Vector2;
+
+    tileset_textures: [..] rl.Texture; // one for each of map.tilesets, in the same order
+    layer_images: [..] Layer_Image;
+}
+```
+
+```jai after align-struct-fields=true
+Level :: struct {
+    map: tiled.Map;
+
+    // The world position of the map's top left corner.
+    origin: Vector2;
+
+    tileset_textures: [..] rl.Texture; // one for each of map.tilesets, in the same order
+    layer_images:     [..] Layer_Image;
+}
+```
+
 ### format-doc-examples
 
 Formats the code in `jai` fenced blocks inside `//` comments, such as the examples in doc comments. On by default.

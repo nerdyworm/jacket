@@ -18,6 +18,7 @@ project_settings :: (config: $T) -> Json.Json_Value {
     Json.json_set(*resolved, "blank-line-before-comments", Json.json_string(ifx config.blank_line_before_comments then "true" else "false"));
     Json.json_set(*resolved, "blank-line-after-guards", Json.json_string(ifx config.blank_line_after_guards then "true" else "false"));
     Json.json_set(*resolved, "blank-line-before-return", Json.json_string(ifx config.blank_line_before_return then "true" else "false"));
+    Json.json_set(*resolved, "align-struct-fields", Json.json_string(ifx config.align_struct_fields then "true" else "false"));
     Json.json_set(*resolved, "format-doc-examples", Json.json_string(ifx config.format_doc_examples then "true" else "false"));
     overrides := Json.json_object();
     for config.doc_format Json.json_set(*overrides, it.key, Json.json_string(it.value));

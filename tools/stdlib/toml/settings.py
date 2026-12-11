@@ -25,7 +25,7 @@ def main():
     parser.add_argument('--report', type=Path, required=True)
     args = parser.parse_args()
     valid = ['', '[format]\n', '[format]\nindent-width=0x2\n', '[format]\nindent-width=1_6\n', 'format.indent-width=0o2\n', 'format={indent-width=0b10}\n', '["format"]\n"indent-width"=+2\n', '[format]\nbrace-style="pres\\u0065rve"\nignore=["vendor\\u002f**", "**/generated_*.jai"]\n', '[doc.format]\nmax-width=0x50\nbrace-style="pres\\u0065rve"\nindent-width=2\n', (ROOT / 'jacket.toml').read_text()]
-    for key in ['blank-lines-between-items', 'blank-line-after-declarations', 'blank-lines-around-blocks', 'blank-line-between-cases', 'blank-line-before-comments', 'blank-line-after-guards', 'blank-line-before-return', 'format-doc-examples']:
+    for key in ['blank-lines-between-items', 'blank-line-after-declarations', 'blank-lines-around-blocks', 'blank-line-between-cases', 'blank-line-before-comments', 'blank-line-after-guards', 'blank-line-before-return', 'align-struct-fields', 'format-doc-examples']:
         for flag in ('true', 'false'):
             valid.append(f'[format]\n{key}={flag}\n')
     for key, numbers in [('indent-width', [1, 16]), ('case-indent', [0, 16]), ('case-body-indent', [0, 16]), ('max-blank-lines', [0, 100]), ('max-width', [10, 10000])]:

@@ -19,6 +19,7 @@ main :: () {
         "blank-line-before-comments=true",
         "blank-line-after-guards=true",
         "blank-line-before-return=true",
+        "align-struct-fields=true",
         "format-doc-examples=false",
         "ignore=[\"vendor\"]",
     ];
@@ -41,6 +42,7 @@ main :: () {
     assert(config.blank_line_before_comments);
     assert(config.blank_line_after_guards);
     assert(config.blank_line_before_return);
+    assert(config.align_struct_fields);
     assert(!config.format_doc_examples);
     assert(config.ignore.count == 1 && config.ignore[0] == "vendor");
 

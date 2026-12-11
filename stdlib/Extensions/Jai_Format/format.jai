@@ -382,6 +382,7 @@ Formatter :: struct {
     verbatim: [..] bool;
     zone: [..] bool; // see directive_zone
     breaks: [..] s32; // line breaks to write before each token (plan_lines)
+    padding: [..] s32; // extra spaces before each token on its line (align_struct_fields); empty when off
     columns: [..] s32; // each token's column in the source (tabs count 4)
     last_on_line: [..] bool; // in the output
     literal_brace: [..] bool; // a `{` that opens a struct literal written without the dot
@@ -741,6 +742,176 @@ plan_lines :: (f: *Formatter) {
     if c.blank_line_after_declarations || c.blank_lines_around_blocks || c.blank_line_between_cases || c.blank_line_before_comments || c.blank_line_after_guards || c.blank_line_before_return {
         separate_statements(f, partner, enclosing, 0, n, .FILE, -1);
     }
+
+    // Last: which fields are neighbours depends on the line breaks decided above.
+    if c.align_struct_fields align_struct_fields(f, partner);
+}
+
+// A struct field whose type can be padded: the token after its `:`, and the width of the text up
+// to and including the `:`.
+Field :: struct {
+    type_start: int;
+    width: int;
+}
+
+// `align_struct_fields`: pads the types of neighbouring fields to start in one column.
+align_struct_fields :: (f: *Formatter, partner: [] int) {
+    array_resize(*f.padding, f.tokens.count);
+
+    for o: 0..f.tokens.count - 1 {
+        if !is_punct(f, o, "{") || f.verbatim[o] || f.literal_brace[o] continue;
+        if opens_struct(f, partner, o) align_fields_in(f, partner, o + 1, partner[o]);
+    }
+}
+
+// Aligns the fields in tokens `from` to `to - 1`, the body of a struct or of a `#if` in one. A
+// blank line, or a statement that is not a one-line field, ends a run; a comment does not.
+align_fields_in :: (f: *Formatter, partner: [] int, from: int, to: int) {
+    run: [..] Field;
+
+    defer array_free(run);
+
+    start := -1;
+    k := from;
+
+    while k < to {
+        if start < 0 {
+            if f.breaks[k] > 1 && f.config.max_blank_lines > 0 align_run(f, *run);
+
+            if is_comment(f, k) || f.tokens[k].kind == .NOTE {
+                k += 1;
+                continue;
+            }
+
+            start = k;
+        }
+
+        done := false;
+
+        if f.tokens[k].kind == .PUNCT {
+            text := text_of(f, k);
+
+            if is_opener(text) && partner[k] > k {
+                o := k;
+                if text == "{" && is_item_container(f, partner, start, o) align_fields_in(f, partner, o + 1, partner[o]);
+
+                k = partner[o];
+                if text == "{" && !f.literal_brace[o] done = block_ends_item(f, k);
+            } else if text == ";" {
+                done = true;
+            }
+        }
+
+        if done {
+            field, ok := alignable_field(f, partner, start, k);
+
+            if ok {
+                array_add(*run, field);
+            } else {
+                align_run(f, *run);
+            }
+
+            start = -1;
+        }
+
+        k += 1;
+    }
+
+    align_run(f, *run);
+}
+
+// Pads the fields of a finished run to its widest name, and empties the run.
+align_run :: (f: *Formatter, run: *[..] Field) {
+    widest := 0;
+
+    for run.* widest = max(widest, it.width);
+    for run.* f.padding[it.type_start] = cast(s32) (widest - it.width);
+
+    run.count = 0;
+}
+
+// The statement in tokens `start` to `end` (its `;`) as a field, if it is `name: Type`, `a, b: Type`
+// or `using name: Type` on a line of its own, perhaps with a default value. `name := value` has no
+// type to align, and a constant (`N: int : 4`) is not a field.
+alignable_field :: (f: *Formatter, partner: [] int, start: int, end: int) -> field: Field, ok: bool {
+    if f.breaks[start] == 0 || f.verbatim[start] return .{}, false;
+
+    for k: start + 1..end {
+        t := f.tokens[k];
+        if f.breaks[k] > 0 || f.verbatim[k] || contains_newline(f.src, t.start, t.end) return .{}, false;
+    }
+
+    field: Field;
+    k := start;
+
+    while is_ident(f, k, "using") || (f.tokens[k].kind == .DIRECTIVE && directive_name(f, k) == "as") {
+        field.width += text_width(text_of(f, k)) + 1;
+        k += 1;
+    }
+
+    while true {
+        if f.tokens[k].kind != .IDENT return .{}, false;
+
+        field.width += text_width(text_of(f, k));
+        k += 1;
+
+        if !is_punct(f, k, ",") break;
+
+        field.width += 2;
+        k += 1;
+    }
+
+    if !is_punct(f, k, ":") return .{}, false;
+
+    field.width += 1;
+    field.type_start = k + 1;
+
+    if is_comment(f, k + 1) || is_punct(f, k + 1, "=") || is_punct(f, k + 1, ":") return .{}, false;
+
+    k += 1;
+
+    while k < end {
+        if is_punct(f, k, ":") return .{}, false;
+
+        k = ifx partner[k] > k then partner[k] + 1 else k + 1;
+    }
+
+    return field, true;
+}
+
+// Is the `{` at `o` the body of a `struct` or `union`? Looks back through its header:
+// parameters, notes, directives and a `#modify { ... }`.
+opens_struct :: (f: *Formatter, partner: [] int, o: int) -> bool {
+    p := previous_code(f, o);
+    if p < 0 || (f.tokens[p].kind == .DIRECTIVE && directive_name(f, p) == "modify") return false;
+
+    while p >= 0 {
+        if is_ident(f, p, "struct") || is_ident(f, p, "union") return true;
+
+        if f.tokens[p].kind == .PUNCT {
+            text := text_of(f, p);
+
+            if text == "}" {
+                p = previous_code(f, partner[p]);
+                if p < 0 || f.tokens[p].kind != .DIRECTIVE || directive_name(f, p) != "modify" return false;
+            } else if text == ")" || text == "]" {
+                p = partner[p];
+            } else if text != "," {
+                return false;
+            }
+        }
+
+        p = previous_code(f, p);
+    }
+
+    return false;
+}
+
+// The columns `text` takes, counted like `put` counts them: code points, not bytes.
+text_width :: (text: string) -> int {
+    width := 0;
+    for text if (it & 0xC0) != 0x80 width += 1;
+    return width;
 }
 
 // A file-level declaration or directive (`blank_lines_between_items`): its first and last code
@@ -1278,6 +1449,7 @@ run :: (f: *Formatter) -> bool, string {
     defer array_free(f.verbatim);
     defer array_free(f.columns);
     defer array_free(f.breaks);
+    defer array_free(f.padding);
     defer array_free(f.last_on_line);
     defer array_free(f.literal_brace);
     defer array_free(f.operand_end);
@@ -1302,6 +1474,8 @@ run :: (f: *Formatter) -> bool, string {
             if !ok return false, message;
         } else {
             put(f, spacing(f, i));
+            if f.padding.count for 1..f.padding[i] put(f, " ");
+
             put(f, text_of(f, i));
         }
 

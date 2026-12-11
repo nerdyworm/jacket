@@ -189,6 +189,7 @@ const layoutKeys = {
   "blank-line-before-comments": flag("In code, a blank line above a comment that follows code."),
   "blank-line-after-guards": flag("In code, a blank line after a run of one-line `if`, `for` or `while`."),
   "blank-line-before-return": flag("In code, a blank line above a `return` in a longer body."),
+  "align-struct-fields": flag("In structs and unions, start the types of neighbouring fields in one column."),
 };
 const formatKeys = {
   properties: {

@@ -42,6 +42,7 @@ Format_Config :: struct @toml(default,rename_all=kebab-case) {
     blank_line_before_comments := false; @toml(message="blank-line-before-comments~must~be~true~or~false") // in code blocks: a blank line above a comment that follows code
     blank_line_after_guards := false; @toml(message="blank-line-after-guards~must~be~true~or~false") // in code blocks: a blank line after a one-line `if`, `for` or `while`
     blank_line_before_return := false; @toml(message="blank-line-before-return~must~be~true~or~false") // in code blocks: a blank line above a `return`
+    align_struct_fields := false; @toml(message="align-struct-fields~must~be~true~or~false") // in structs and unions: the types of neighbouring fields start in one column
     format_doc_examples := true; @toml(message="format-doc-examples~must~be~true~or~false") // format the ```jai blocks in `//` comments
     ignore: [..] string; @toml(message="ignore~must~be~an~array~of~quoted~globs") // globs relative to `root`, for format_is_ignored
     doc_format: [..] Doc_Setting; @toml(skip) // `[doc.format]`: overrides for the examples in doc comments, in file order

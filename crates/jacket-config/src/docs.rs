@@ -484,6 +484,11 @@ const DOCS: &[(&str, &str, &str)] = &[
     ),
     (
         "format",
+        "align-struct-fields",
+        "Start the types of neighbouring struct fields in one column.",
+    ),
+    (
+        "format",
         "format-doc-examples",
         "Format the code examples in doc comments.",
     ),
@@ -769,6 +774,11 @@ const DOCS: &[(&str, &str, &str)] = &[
         "doc.format",
         "blank-line-before-return",
         "A blank line before a final `return` in examples.",
+    ),
+    (
+        "doc.format",
+        "align-struct-fields",
+        "Start the types of neighbouring struct fields in one column in examples.",
     ),
     ("doc.category", "name", "The heading."),
     ("doc.category", "modules", "Patterns of module folders."),

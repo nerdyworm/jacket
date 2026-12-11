@@ -251,7 +251,7 @@ fn known_keys_match_the_structs() {
              brace-style = \"a\"\nblank-lines-between-items = true\nblank-line-after-declarations = true\n\
              blank-lines-around-blocks = true\nblank-line-between-cases = true\n\
              blank-line-before-comments = true\nblank-line-after-guards = true\n\
-             blank-line-before-return = true\nformat-doc-examples = true\nignore = [\"a\"]\n",
+             blank-line-before-return = true\nalign-struct-fields = true\nformat-doc-examples = true\nignore = [\"a\"]\n",
         ),
         (
             "experimental",

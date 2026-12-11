@@ -55,6 +55,7 @@ brace-style = "same_line" # or "preserve"
 blank-lines-between-items = true
 blank-line-after-declarations = false   # plus blank_lines_around_blocks, blank_line_between_cases,
                                         # blank_line_before_comments, blank_line_after_guards, blank_line_before_return
+align-struct-fields = false             # line up the types of neighbouring struct fields
 format-doc-examples = true              # format the jai blocks in // comments
 ignore = ["tests/corpus/**", "generated/*.jai"]   # globs relative to the file
 
@@ -73,7 +74,7 @@ Ignore globs follow the same rules as lint paths ([jailint](jailint.md#configuri
 - **Lines.** Non-empty `{ ... }` bodies go on their own lines. `brace-style = "same_line"` joins a lone `{` to its header. `;`-separated statements are split. Kept as written: `.{ }` and `.[ ]` literals, braceless bodies, continued expressions and trailing comments.
 - **Blank lines.** Trailing whitespace is removed, runs are capped at `max-blank-lines`, and the file ends with one newline. Blank lines are only added where a break already exists, and never removed. `blank-lines-between-items` (default on) separates file-level items. The `blank_line_*` options are opt-in.
 - **Indentation** follows bracket nesting. Continuation lines keep their offset from the bracket or statement start.
-- **Spacing** is none or one space, with no alignment. It follows the dominant style of `stdlib/`.
+- **Spacing** is none or one space, with no alignment except the struct field types `align-struct-fields` lines up. It follows the dominant style of `stdlib/`.
 - **Left verbatim:** strings, here-strings, `#asm { }` bodies, and everything between `// jaifmt: off` and `// jaifmt: on`.
 - **Doc examples.** With `format-doc-examples`, the `jai` blocks in `//` comment runs are formatted after the main pass and written back with the same prefix. `max-width` is reduced by the prefix width. A block is kept as written unless it formats, keeps its tokens and formats to itself. The file as a whole must keep its non-comment tokens, which catches fence-looking lines inside here-strings and block comments.
 - **Doc example settings.** `[doc.format]` keys apply to those examples only. Unknown keys are dropped and warned about as `doc.format.<key>`.

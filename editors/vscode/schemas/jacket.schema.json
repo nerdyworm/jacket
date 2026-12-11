@@ -1558,6 +1558,11 @@
           "default": false,
           "markdownDescription": "In code, a blank line above a `return` in a longer body."
         },
+        "align-struct-fields": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "In structs and unions, start the types of neighbouring fields in one column."
+        },
         "format-doc-examples": {
           "type": "boolean",
           "default": true,
@@ -1817,6 +1822,10 @@
             "blank-line-before-return": {
               "type": "boolean",
               "markdownDescription": "In code, a blank line above a `return` in a longer body."
+            },
+            "align-struct-fields": {
+              "type": "boolean",
+              "markdownDescription": "In structs and unions, start the types of neighbouring fields in one column."
             }
           }
         }
@@ -3367,6 +3376,11 @@
               "default": false,
               "markdownDescription": "In code, a blank line above a `return` in a longer body."
             },
+            "align-struct-fields": {
+              "type": "boolean",
+              "default": false,
+              "markdownDescription": "In structs and unions, start the types of neighbouring fields in one column."
+            },
             "format-doc-examples": {
               "type": "boolean",
               "default": true,
@@ -3603,6 +3617,10 @@
                 "blank-line-before-return": {
                   "type": "boolean",
                   "markdownDescription": "In code, a blank line above a `return` in a longer body."
+                },
+                "align-struct-fields": {
+                  "type": "boolean",
+                  "markdownDescription": "In structs and unions, start the types of neighbouring fields in one column."
                 }
               }
             }

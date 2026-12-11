@@ -398,6 +398,8 @@ pub struct Format {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blank_line_before_return: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align_struct_fields: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format_doc_examples: Option<bool>,
     /// Glob patterns of paths not to format, relative to the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -485,6 +487,7 @@ pub const FORMAT_SETTINGS: &[Setting] = &[
     flag("blank-line-before-comments", false),
     flag("blank-line-after-guards", false),
     flag("blank-line-before-return", false),
+    flag("align-struct-fields", false),
     flag("format-doc-examples", true),
     Setting {
         name: "ignore",
@@ -508,6 +511,7 @@ pub(crate) const DOC_FORMAT_KEYS: &[&str] = &[
     "blank-line-before-comments",
     "blank-line-after-guards",
     "blank-line-before-return",
+    "align-struct-fields",
 ];
 
 const FORMAT_KEYS: &[&str] = &[
@@ -524,6 +528,7 @@ const FORMAT_KEYS: &[&str] = &[
     "blank-line-before-comments",
     "blank-line-after-guards",
     "blank-line-before-return",
+    "align-struct-fields",
     "format-doc-examples",
     "ignore",
 ];
@@ -634,6 +639,7 @@ impl Format {
             "blank-line-before-comments" => Raw::Flag(self.blank_line_before_comments),
             "blank-line-after-guards" => Raw::Flag(self.blank_line_after_guards),
             "blank-line-before-return" => Raw::Flag(self.blank_line_before_return),
+            "align-struct-fields" => Raw::Flag(self.align_struct_fields),
             "format-doc-examples" => Raw::Flag(self.format_doc_examples),
             _ => Raw::None,
         }
