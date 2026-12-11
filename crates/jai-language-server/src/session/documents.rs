@@ -109,6 +109,7 @@ impl Session {
         };
 
         map.insert(uri, document);
+        self.forget_open_identities();
         self.rebuild();
         Ok(())
     }
@@ -324,7 +325,11 @@ impl Session {
             self.buffer_changed(Path::new(uri.path()), true);
         }
 
+        // `buffer_changed` above can rebuild and so learn the open documents' identities with
+        // this one still among them: forget them once it is gone, or opening it again finds
+        // it "already open" and every request on it finds it missing.
         if self.lint_configs.remove(uri).is_some() {
+            self.forget_open_identities();
             self.saved_configs.remove(uri);
             self.forget_lints();
             self.rebuild();
@@ -334,6 +339,7 @@ impl Session {
 
         let closed = self.documents.remove(uri).ok_or(Error::MissingDocument)?;
 
+        self.forget_open_identities();
         self.parses.closed(uri);
         self.parses.free(closed);
         self.call_graphs.borrow_mut().remove(uri);
@@ -698,6 +704,11 @@ impl Session {
     pub(crate) fn client_uri(&self, path: &Path) -> Option<DocumentUri> {
         self.open_file_uri(path)
             .or_else(|| DocumentUri::from_path(path).ok())
+    }
+
+    /// Drop the identities `open_file_uri` learned: the set of open documents changed.
+    fn forget_open_identities(&self) {
+        *self.open_file_identities.borrow_mut() = None;
     }
 
     pub(crate) fn open_file_uri(&self, path: &Path) -> Option<DocumentUri> {

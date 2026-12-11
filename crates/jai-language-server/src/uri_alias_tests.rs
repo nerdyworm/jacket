@@ -289,3 +289,21 @@ fn the_open_document_behind_a_path_is_resolved_once() {
         "answers are kept in the session's key cache"
     );
 }
+
+#[test]
+fn a_closed_document_can_be_opened_again_while_another_loads_it() {
+    let (mut s, stored, alias) = fixture("helper :: () {}");
+    let main = DocumentUri::parse("file:///alias/main.jai").unwrap();
+
+    s.open(
+        main,
+        1,
+        "#load \"helper.jai\";\nmain :: () { helper(); }".into(),
+    )
+    .unwrap();
+    s.close(&stored).unwrap();
+
+    assert!(s.document(&alias).is_err());
+    s.open(stored.clone(), 2, "helper :: () {}".into()).unwrap();
+    assert!(s.document(&stored).is_ok());
+}
