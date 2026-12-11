@@ -32,6 +32,7 @@ impl JsonSession {
             completed: VecDeque::new(),
             parked: Vec::new(),
             waiting_for_scan: false,
+            waiting_for_parse: false,
             hover_kind: MarkupKind::PlainText,
             signature_kind: MarkupKind::PlainText,
             pull_diagnostics: false,
@@ -161,11 +162,22 @@ impl JsonSession {
         let collected = self.session.collect_compiles();
         let scanned = self.waiting_for_scan && !self.session.scanning();
 
-        if !parsed && !collected && !scanned {
+        if !parsed && !collected && !scanned && !self.parse_taken_in() {
             return Ok(Vec::new());
         }
 
         self.waiting_for_scan &= !scanned;
+        self.answer_parked()
+    }
+
+    /// What some of `parked` waited for was taken in by a notification, not by `compiles_landed`.
+    fn parse_taken_in(&self) -> bool {
+        self.waiting_for_parse && !self.session.parsing()
+    }
+
+    /// Tries the parked requests again; one that still waits for something is parked again.
+    fn answer_parked(&mut self) -> Result<Vec<String>, ProtocolError> {
+        self.waiting_for_parse = false;
 
         let mut out = Vec::new();
 
@@ -585,6 +597,7 @@ impl JsonSession {
         // A document's parse is on its thread: answered once it is in.
         if self.session.parsing() {
             self.parked.push((id, method.to_owned(), params));
+            self.waiting_for_parse = true;
 
             return Ok(Vec::new());
         }
@@ -592,6 +605,7 @@ impl JsonSession {
         // The document's outline is being made on a thread: answered once it is in.
         if Request::parse(method) == Some(Request::DocumentSymbol) && self.session.outlining() {
             self.parked.push((id, method.to_owned(), params));
+            self.waiting_for_parse = true;
 
             return Ok(Vec::new());
         }
@@ -702,10 +716,17 @@ impl JsonSession {
 
         output.extend(json_messages(self.shown_messages()));
 
-        match self.encode(output, None) {
+        let mut out = match self.encode(output, None) {
             Err(ProtocolError::OutputLimit) => self.encode(vec![log_error(OUTPUT_LIMIT)], None),
             other => other,
+        }?;
+
+        // Closing the document parsed ends the wait with no wake to follow.
+        if self.parse_taken_in() {
+            out.extend(self.answer_parked()?);
         }
+
+        Ok(out)
     }
 
     /// Run `handler`. A panic in it is that message's error; the server and its documents live on.

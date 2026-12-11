@@ -256,6 +256,13 @@ impl Session {
     /// document's own text, which requests can now answer from; `None` when nothing was
     /// compiled (a compile stopped by newer input, or still on a worker, is asked for again).
     pub fn warm_pending(&self) -> Option<bool> {
+        // A request waits for what the workers have (its compile, or the lints of it), and this
+        // text's compile would stop that: the request would hand it over again, to be stopped
+        // again, and never be answered.
+        if self.compiles_waiting() {
+            return None;
+        }
+
         let (uri, probe) = self.compile_pending.borrow_mut().take()?;
         let document = self.document(&uri).ok()?;
         // The document's own text is compiled as it is now: the text it had when asked is

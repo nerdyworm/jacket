@@ -64,6 +64,9 @@ pub struct JsonSession {
     parked: Vec<(RequestId, String, serde_json::Value)>,
     /// One of `parked` waits for the workspace's files to be scanned (`Session::scanning`).
     waiting_for_scan: bool,
+    /// One of `parked` waits for a document's parse or outline. A notification may take those in
+    /// before their thread's wake is read, and the wake alone then brings nothing new.
+    waiting_for_parse: bool,
     /// Markdown when the client listed it in `textDocument.hover.contentFormat`.
     hover_kind: MarkupKind,
     /// Markdown when the client listed it in the signature help `documentationFormat`.

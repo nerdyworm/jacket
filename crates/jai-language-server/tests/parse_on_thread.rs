@@ -181,3 +181,51 @@ fn document_symbols_right_after_an_edit_answer_from_the_outline_made_ahead() {
         assert_eq!(names(&answer(&mut json, &woken, messages, id)), expected);
     }
 }
+
+/// A save right after an edit takes the parse in before its thread's wake is read: the wake then
+/// finds nothing new, and the request that waited for the parse must be answered all the same.
+#[test]
+fn a_pull_is_answered_when_a_save_takes_in_the_parse_it_waits_for() {
+    let mut json = JsonSession::with_environment(Limits::default(), lean_environment());
+    let (wake, woken) = channel();
+
+    json.compile_on_workers(std::sync::Arc::new(move || {
+        let _ = wake.send(());
+    }));
+    let uri = "file:///save-while-parsing/main.jai";
+    // Long enough that its parse is still being made when the pull comes in.
+    let text: String = (0..4000)
+        .map(|n| format!("value_{n} :: {n};\n"))
+        .chain(std::iter::once("main :: () {}\n".into()))
+        .collect();
+
+    send(
+        &mut json,
+        &json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"capabilities": {
+            "textDocument": {"diagnostic": {}}}}}),
+    );
+    send(
+        &mut json,
+        &json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+    );
+    send(
+        &mut json,
+        &json!({"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": {"uri": uri, "languageId": "jai", "version": 1, "text": text}}}),
+    );
+    let mut messages = send(
+        &mut json,
+        &json!({"jsonrpc": "2.0", "id": 2, "method": "textDocument/diagnostic", "params": {
+            "textDocument": {"uri": uri}}}),
+    );
+
+    assert!(messages.is_empty(), "the pull waits for the parse");
+    messages.extend(send(
+        &mut json,
+        &json!({"jsonrpc": "2.0", "method": "textDocument/didSave", "params": {
+            "textDocument": {"uri": uri}}}),
+    ));
+    let answer = answer(&mut json, &woken, messages, 2);
+
+    assert!(answer["result"]["items"].is_array(), "{answer}");
+}
