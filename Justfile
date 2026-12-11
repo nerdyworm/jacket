@@ -103,6 +103,12 @@ hooks:
 repo-checks *names:
     {{ py }} tools/dev/dev.py repo-checks {{ names }}
 
+# Build the tools from this checkout and install them in ~/.local/bin; `--use 0.42.0` switches back to an installed version.
+[group('setup')]
+[unix]
+install *args:
+    tools/dev/install_local.sh {{ args }}
+
 # Set the compiler version in Cargo.toml, both lock files and the CHANGELOG header, then regenerate the jaifmt and Neovim version files (tools/bump_version.py).
 [group('setup')]
 bump-version version:
